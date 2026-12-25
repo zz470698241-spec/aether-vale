@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Aether Vale — Open World Adventure</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#07131f;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#fff}
+  #game{position:fixed;inset:0;width:100%;height:100%;display:block;background:#79a85b}
+  .panel{background:rgba(8,18,28,.72);border:1px solid rgba(255,255,255,.18);border-radius:16px;box-shadow:0 12px 35px rgba(0,0,0,.35);backdrop-filter:blur(8px)}
+  #hud{position:fixed;left:16px;top:16px;padding:13px 15px;width:min(330px,calc(100vw - 32px));pointer-events:none}
+  #title{font-weight:900;letter-spacing:.12em;font-size:13px;color:#ffe28a}
+  #level{font-size:12px;opacity:.9;margin:3px 0 9px}
+  .bar{height:12px;background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden;margin:6px 0;border:1px solid rgba(255,255,255,.14)}
+  .fill{height:100%;border-radius:99px;transition:width .18s}
+  #hpFill{background:linear-gradient(90deg,#ff5d73,#ffb199)} #stFill{background:linear-gradient(90deg,#52e0a4,#b8ff9e)} #xpFill{background:linear-gradient(90deg,#7c6cff,#57d7ff)}
+  .row{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-top:7px}
+  #quest{position:fixed;right:16px;top:16px;width:min(315px,calc(100vw - 32px));padding:14px 16px;pointer-events:none}
+  #quest h2{margin:0 0 5px;font-size:13px;letter-spacing:.13em;color:#9be7ff}
+  #questTitle{font-size:19px;font-weight:850;margin:0}
+  #questText{font-size:14px;line-height:1.45;opacity:.92;margin:6px 0 0}
+  #mapWrap{position:fixed;right:16px;bottom:16px;padding:9px;pointer-events:none}
+  #minimap{display:block;width:150px;height:150px;border-radius:12px;background:#315c3a}
+  #toast{position:fixed;left:50%;top:86px;transform:translateX(-50%) translateY(-8px);padding:11px 18px;border-radius:99px;background:rgba(8,18,28,.82);border:1px solid rgba(255,255,255,.22);font-weight:750;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap;max-width:94vw;text-overflow:ellipsis;overflow:hidden}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #prompt{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);padding:10px 16px;border-radius:99px;background:rgba(8,18,28,.78);border:1px solid rgba(255,226,138,.55);font-weight:800;display:none;pointer-events:none;white-space:nowrap}
+  #overlay{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,rgba(73,160,255,.30),rgba(2,8,16,.78) 62%);z-index:5;padding:18px}
+  #card{max-width:720px;width:100%;padding:34px;text-align:center;background:rgba(7,17,28,.82);border:1px solid rgba(255,255,255,.2);border-radius:28px;box-shadow:0 30px 90px rgba(0,0,0,.55);backdrop-filter:blur(12px)}
+  #card .eyebrow{letter-spacing:.28em;color:#9be7ff;font-size:12px;font-weight:900}
+  #card h1{font-size:clamp(44px,9vw,82px);line-height:.95;margin:12px 0 10px;text-shadow:0 8px 30px rgba(0,0,0,.45)}
+  #card p{font-size:17px;line-height:1.55;color:#e8f4ff;margin:10px auto;max-width:600px}
+  .keys{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:20px 0}
+  .key{padding:8px 11px;border-radius:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font-size:13px}
+  button{font:inherit;border:0;cursor:pointer}
+  .primary{background:linear-gradient(135deg,#ffd166,#ff8a5b);color:#261306;font-weight:950;padding:15px 28px;border-radius:99px;font-size:17px;box-shadow:0 12px 30px rgba(255,150,70,.35)}
+  .primary:hover{transform:translateY(-1px)}
+  .ghost{background:rgba(255,255,255,.12);color:#fff;font-weight:800;padding:14px 20px;border-radius:99px;margin-left:8px;border:1px solid rgba(255,255,255,.2)}
+  #touch{position:fixed;inset:auto 0 0 0;height:190px;display:none;z-index:4;pointer-events:none}
+  #stick{position:absolute;left:24px;bottom:28px;width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);pointer-events:auto;touch-action:none}
+  #knob{position:absolute;left:36px;top:36px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.75)}
+  .tbtn{position:absolute;width:64px;height:64px;border-radius:50%;background:rgba(8,18,28,.68);color:#fff;border:1px solid rgba(255,255,255,.35);font-weight:950;pointer-events:auto;touch-action:none}
+  #btnAtk{right:26px;bottom:72px;background:rgba(255,112,84,.78)} #btnAct{right:104px;bottom:28px} #btnPot{right:26px;bottom:150px;width:54px;height:54px}
+  @media (pointer:coarse){#touch{display:block}#mapWrap{bottom:190px}#minimap{width:104px;height:104px}#quest{top:150px}#hud{width:250px}}
+  @media (max-width:640px){#quest{display:none}#card{padding:25px 18px}.ghost{margin:10px 0 0}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<section id="hud" class="panel" aria-label="Player status">
+  <div id="title">AETHER VALE</div>
+  <div id="level">Level 1 · Dawn Village</div>
+  <div class="bar"><div id="hpFill" class="fill" style="width:100%"></div></div>
+  <div class="bar"><div id="stFill" class="fill" style="width:100%"></div></div>
+  <div class="bar"><div id="xpFill" class="fill" style="width:0%"></div></div>
+  <div class="row"><span>❤️ <b id="hpText">100</b></span><span>🪙 <b id="coins">0</b></span><span>💎 <b id="crystals">0</b>/8</span><span>🧪 <b id="potions">2</b></span></div>
+</section>
+
+<aside id="quest" class="panel">
+  <h2>QUEST</h2>
+  <p id="questTitle">The Elder’s Request</p>
+  <p id="questText">Speak with Elder Mira in Dawn Village.</p>
+</aside>
+
+<div id="mapWrap" class="panel"><canvas id="minimap" width="300" height="300"></canvas></div>
+<div id="toast"></div>
+<div id="prompt"></div>
+
+<div id="touch">
+  <div id="stick"><div id="knob"></div></div>
+  <button class="tbtn" id="btnPot">🧪</button>
+  <button class="tbtn" id="btnAct">E</button>
+  <button class="tbtn" id="btnAtk">⚔️</button>
+</div>
+
+<div id="overlay">
+  <main id="card">
+    <div class="eyebrow">A TINY OPEN-WORLD RPG</div>
+    <h1>Aether Vale</h1>
+    <p>Explore a living valley, help Dawn Village, gather eight Aether crystals, and drive back the creatures gathering beyond the pines.</p>
+    <div class="keys">
+      <span class="key"><b>WASD / Arrows</b> Move</span><span class="key"><b>Shift</b> Sprint</span>
+      <span class="key"><b>Click / Space</b> Attack</span><span class="key"><b>E</b> Talk / Interact</span>
+      <span class="key"><b>Q</b> Potion</span><span class="key"><b>P</b> Pause</span>
+    </div>
+    <button class="primary" id="startBtn">Enter the Vale</button>
+    <button class="ghost" id="newBtn">New Game</button>
+    <p style="font-size:13px;opacity:.72">Progress autosaves in this browser. Touch controls appear on mobile.</p>
+  </main>
+</div>
+
+<script>
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const mini=document.getElementById('minimap'),mctx=mini.getContext('2d');
+const $=id=>document.getElementById(id);
+const WORLD={w:4200,h:4200};
+let W=0,H=0,DPR=1,running=false,paused=false,last=0,time=0,shake=0,toastTimer=0,audio=null;
+const keys=new Set(); let mouse={x:0,y:0,down:false}; let joy={x:0,y:0,active:false};
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',resize);resize();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),lerp=(a,b,t)=>a+(b-a)*t;
+function seeded(seed){return function(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}}
+const rnd=seeded(20261225);
+const player={x:2100,y:2350,r:22,hp:100,maxHp:100,st:100,xp:0,level:1,coins:25,potions:2,crystals:0,kills:0,face:1,angle:0,attackCd:0,hurtCd:0,swing:0,walk:0};
+let quest=0,questDone=false;
+const elder={x:2100,y:2180,r:24,name:'Elder Mira',kind:'elder'};
+const merchant={x:2260,y:2280,r:24,name:'Pip the Merchant',kind:'merchant'};
+const npcs=[elder,merchant];
+const houses=[{x:1930,y:2160,w:190,h:145,c:'#f2c48d',roof:'#a64b3c'},{x:2210,y:2070,w:210,h:155,c:'#f7dcb0',roof:'#38618c'},{x:1980,y:2440,w:180,h:140,c:'#e8b7a0',roof:'#6b4c93'},{x:2280,y:2460,w:190,h:145,c:'#f4e3b2',roof:'#3f7d5a'}];
+const objects=[],crystals=[],enemies=[],particles=[],floaters=[],clouds=[];
+function clearOfVillage(x,y){return Math.hypot(x-2100,y-2300)>430}
+for(let i=0;i<850;i++){const x=80+rnd()*(WORLD.w-160),y=80+rnd()*(WORLD.h-160);if(!clearOfVillage(x,y))continue;const forest=x<1500||y<1200;objects.push({x,y,r:forest?24+rnd()*18:16+rnd()*16,type:forest||rnd()<.72?'tree':(rnd()<.55?'rock':'flower'),s:.75+rnd()*.8,phase:rnd()*6.28})}
+for(let i=0;i<28;i++){let x,y;do{x=250+rnd()*3700;y=250+rnd()*3700}while(!clearOfVillage(x,y));crystals.push({id:i,x,y,r:17,taken:false,phase:rnd()*6.28})}
+const enemyTypes=[{name:'Slime',hp:34,speed:72,dmg:8,xp:18,coins:7,c:'#65d66e',r:24},{name:'Thorn Wolf',hp:55,speed:118,dmg:13,xp:30,coins:12,c:'#77839a',r:27},{name:'Ember Imp',hp:44,speed:96,dmg:16,xp:38,coins:16,c:'#ff7a45',r:23}];
+function spawnEnemy(i){let x,y;do{x=180+rnd()*3840;y=180+rnd()*3840}while(Math.hypot(x-player.x,y-player.y)<620);const t=enemyTypes[i%3];return{x,y,...t,maxHp:t.hp,alive:true,hitCd:0,flash:0,wob:rnd()*6.28,vx:0,vy:0}}
+for(let i=0;i<54;i++)enemies.push(spawnEnemy(i));
+for(let i=0;i<26;i++)clouds.push({x:rnd()*WORLD.w,y:rnd()*WORLD.h,s:.7+rnd()*1.5,v:5+rnd()*9});
+const questData=[
+ {t:'The Elder’s Request',d:'Speak with Elder Mira in Dawn Village. Press E nearby.'},
+ {t:'Crystals of the Vale',d:'Collect 8 glowing Aether crystals scattered across the valley.'},
+ {t:'Beyond the Pines',d:'Defeat 6 creatures threatening the village roads.'},
+ {t:'Return to Mira',d:'Tell Elder Mira the valley is safe again.'},
+ {t:'Guardian of Aether Vale',d:'Quest complete. Free-roam, level up, and explore every corner.'}
+];
+function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
+function beep(f=440,d=.09,type='sine',g=.035){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),v=audio.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,audio.currentTime);v.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function burst(x,y,c,n=16,power=150){for(let i=0;i<n;i++){const a=rnd()*6.28,s=30+rnd()*power;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-35,life:.45+rnd()*.55,max:1,c,r:2+rnd()*4})}}
+function floater(x,y,text,c='#fff'){floaters.push({x,y,text,c,life:1.15})}
+function gainXp(n){player.xp+=n;const need=player.level*100;if(player.xp>=need){player.xp-=need;player.level++;player.maxHp+=15;player.hp=player.maxHp;burst(player.x,player.y,'#ffe28a',42,220);toast('Level up! You are level '+player.level);beep(880,.22,'triangle',.05)}}
+function setQuest(q){quest=q;$('questTitle').textContent=questData[q].t;$('questText').textContent=questData[q].d;save()}
+function interact(){
+  const near=npcs.find(n=>dist(player,n)<92);
+  if(!near)return;
+  if(near.kind==='elder'){
+    if(quest===0){setQuest(1);toast('Mira: “Bring me eight Aether crystals.”');beep(660,.16,'triangle')}
+    else if(quest===3){setQuest(4);questDone=true;player.coins+=150;gainXp(120);burst(player.x,player.y-30,'#ffe28a',70,280);toast('🏆 Quest complete! +150 coins');beep(1046,.35,'triangle',.06)}
+    else toast(quest<3?'Mira: “The valley is counting on you.”':'Mira: “Guardian, Dawn Village thanks you.”');
+  }else{
+    if(player.coins>=15){player.coins-=15;player.potions++;toast('Bought a potion for 15 coins 🧪');beep(740,.12,'triangle')}
+    else toast('Pip: “Potions cost 15 coins.”');
+  }
+  updateHud();
+}
+function attack(){
+  if(player.attackCd>0||paused)return;player.attackCd=.34;player.swing=.18;beep(210,.07,'sawtooth',.018);
+  let hit=false;
+  for(const e of enemies){if(!e.alive)continue;const d=dist(player,e);let da=Math.atan2(e.y-player.y,e.x-player.x)-player.angle;da=Math.atan2(Math.sin(da),Math.cos(da));
+    if(d<118+e.r&&Math.abs(da)<1.25){hit=true;const dmg=24+player.level*4+Math.floor(rnd()*9);e.hp-=dmg;e.flash=.16;e.vx+=Math.cos(player.angle)*260;e.vy+=Math.sin(player.angle)*260;floater(e.x,e.y-38,'-'+dmg,'#fff');burst(e.x,e.y,e.c,12,170);
+      if(e.hp<=0){e.alive=false;player.kills++;player.coins+=e.coins;gainXp(e.xp);floater(e.x,e.y-58,'+'+e.coins+' 🪙','#ffe28a');burst(e.x,e.y,'#ffe28a',28,230);beep(520,.18,'triangle',.045);
+        if(quest===2&&player.kills>=6){setQuest(3);toast('Roads cleared! Return to Elder Mira.')}
+        setTimeout(()=>{if(running)Object.assign(e,spawnEnemy(Math.floor(rnd()*99)))},9000);
+      }
+    }}
+  if(hit)shake=Math.max(shake,4);
+  updateHud();
+}
+function potion(){if(player.potions>0&&player.hp<player.maxHp){player.potions--;player.hp=Math.min(player.maxHp,player.hp+45);burst(player.x,player.y,'#ff8fb3',24,130);toast('+45 HP');beep(590,.18,'sine',.04);updateHud()}else if(player.potions<=0)toast('No potions — visit Pip the Merchant.')}
+function updateHud(){
+  $('hpFill').style.width=clamp(player.hp/player.maxHp*100,0,100)+'%';$('stFill').style.width=player.st+'%';$('xpFill').style.width=clamp(player.xp/(player.level*100)*100,0,100)+'%';
+  $('hpText').textContent=Math.ceil(player.hp)+'/'+player.maxHp;$('coins').textContent=player.coins;$('crystals').textContent=Math.min(player.crystals,8);$('potions').textContent=player.potions;
+  const zone=player.y<1150?'Whispering Pines':player.x>3050?'Ember Flats':player.x<1150?'Mistwood':Math.hypot(player.x-2100,player.y-2300)<520?'Dawn Village':'Aether Vale';
+  $('level').textContent='Level '+player.level+' · '+zone;
+}
+function save(){if(window.__aetherShot)return;try{localStorage.setItem('aether-vale-save',JSON.stringify({player,quest,questDone,taken:crystals.filter(c=>c.taken).map(c=>c.id)}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('aether-vale-save'));if(!s)return false;Object.assign(player,s.player);quest=s.quest||0;questDone=!!s.questDone;(s.taken||[]).forEach(id=>{if(crystals[id])crystals[id].taken=true});return true}catch(e){return false}}
+const hadSave=load();setQuest(quest);updateHud();
+if(hadSave)$('startBtn').textContent='Continue Adventure';
+$('newBtn').onclick=()=>{localStorage.removeItem('aether-vale-save');location.reload()};
+$('startBtn').onclick=()=>{$('overlay').style.display='none';running=true;last=performance.now();beep(523,.15,'triangle');toast(hadSave?'Welcome back, Guardian.':'Find Elder Mira in Dawn Village.');requestAnimationFrame(loop)};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys.add(k);if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(!running)return;if(k==='e')interact();if(k==='q')potion();if(k===' '||k==='j')attack();if(k==='p'||k==='escape'){paused=!paused;toast(paused?'Paused — press P to resume':'Resumed')}});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+canvas.addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});
+canvas.addEventListener('pointerdown',e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(running&&e.pointerType==='mouse')attack()});
+const stick=$('stick'),knob=$('knob');
+function stickMove(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy),m=42;if(d>m){dx*=m/d;dy*=m/d}joy.x=dx/m;joy.y=dy/m;knob.style.transform=`translate(${dx}px,${dy}px)`}
+stick.addEventListener('pointerdown',e=>{joy.active=true;stick.setPointerCapture(e.pointerId);stickMove(e)});
+stick.addEventListener('pointermove',e=>{if(joy.active)stickMove(e)});
+const stickEnd=()=>{joy.active=false;joy.x=joy.y=0;knob.style.transform=''};
+stick.addEventListener('pointerup',stickEnd);stick.addEventListener('pointercancel',stickEnd);
+$('btnAtk').addEventListener('pointerdown',e=>{e.preventDefault();attack()});$('btnAct').addEventListener('pointerdown',e=>{e.preventDefault();interact()});$('btnPot').addEventListener('pointerdown',e=>{e.preventDefault();potion()});
+
+function collide(x,y,r){
+  if(x<55||y<55||x>WORLD.w-55||y>WORLD.h-55)return true;
+  for(const h of houses)if(x+r>h.x&&x-r<h.x+h.w&&y+r>h.y&&y-r<h.y+h.h)return true;
+  for(const o of objects){if(o.type==='flower')continue;const rr=o.type==='tree'?15:o.r*.72;if(Math.hypot(x-o.x,y-o.y)<r+rr)return true}
+  return false;
+}
+function update(dt){
+  time+=dt;player.attackCd-=dt;player.hurtCd-=dt;player.swing-=dt;shake=Math.max(0,shake-dt*18);
+  let dx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+joy.x;
+  let dy=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0)+joy.y;
+  const len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}
+  const sprint=(keys.has('shift'))&&player.st>1&&len>.1;player.st=clamp(player.st+(sprint?-27*dt:20*dt),0,100);
+  const speed=sprint?355:225;
+  if(len>.08){player.walk+=dt*(sprint?13:9);player.face=dx<-.1?-1:dx>.1?1:player.face;if(!mouse.x)player.angle=Math.atan2(dy,dx)}
+  const nx=player.x+dx*speed*dt,ny=player.y+dy*speed*dt;
+  if(!collide(nx,player.y,player.r))player.x=nx;if(!collide(player.x,ny,player.r))player.y=ny;
+  if(mouse.x)player.angle=Math.atan2(mouse.y-H/2,mouse.x-W/2);
+  for(const c of crystals){if(!c.taken&&dist(player,c)<48){c.taken=true;player.crystals++;player.coins+=10;gainXp(22);burst(c.x,c.y,'#7df9ff',30,210);floater(c.x,c.y-35,'💎 Crystal '+Math.min(player.crystals,8)+'/8','#aef7ff');beep(987,.2,'sine',.05);
+    if(quest===1&&player.crystals>=8){setQuest(2);toast('All crystals found! Defeat 6 creatures.')}updateHud();save()}}
+  for(const e of enemies){if(!e.alive)continue;e.flash-=dt;e.hitCd-=dt;e.wob+=dt*4;const d=dist(player,e);let vx=e.vx,vy=e.vy;e.vx*=Math.pow(.001,dt);e.vy*=Math.pow(.001,dt);
+    if(d<300){const a=Math.atan2(player.y-e.y,player.x-e.x);vx+=Math.cos(a)*e.speed;vy+=Math.sin(a)*e.speed}
+    else{vx+=Math.cos(e.wob*.7)*22;vy+=Math.sin(e.wob*.9)*22}
+    const ex=e.x+vx*dt,ey=e.y+vy*dt;if(!collide(ex,e.y,e.r))e.x=ex;if(!collide(e.x,ey,e.r))e.y=ey;
+    if(d<player.r+e.r&&e.hitCd<=0&&player.hurtCd<=0){e.hitCd=.85;player.hurtCd=.55;player.hp-=e.dmg;shake=8;burst(player.x,player.y,'#ff5d73',18,180);floater(player.x,player.y-45,'-'+e.dmg,'#ffb3c1');beep(130,.16,'sawtooth',.04);
+      if(player.hp<=0){player.hp=player.maxHp;player.x=2100;player.y=2350;player.coins=Math.max(0,player.coins-20);toast('You awoke in Dawn Village. -20 coins.')}updateHud()}
+  }
+  for(const p of particles){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt;p.vx*=.985}
+  for(let i=particles.length-1;i>=0;i--)if(particles[i].life<=0)particles.splice(i,1);
+  for(const f of floaters){f.life-=dt;f.y-=42*dt}
+  for(let i=floaters.length-1;i>=0;i--)if(floaters[i].life<=0)floaters.splice(i,1);
+  for(const c of clouds){c.x+=c.v*dt;if(c.x>WORLD.w+300)c.x=-300}
+  const near=npcs.find(n=>dist(player,n)<92);const pr=$('prompt');
+  if(near){pr.style.display='block';pr.textContent='Press E — '+near.name}else pr.style.display='none';
+  if(Math.floor(time*2)!==Math.floor((time-dt)*2)){updateHud();save()}
+}
+function ellipse(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,6.29);ctx.fill()}
+function circle(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,6.29);ctx.fill()}
+function drawGround(cam){
+  ctx.fillStyle='#79a85b';ctx.fillRect(0,0,W,H);
+  const zones=[[-200,-200,1750,1500,'#4f7d52'],[3000,0,1400,4200,'#c99a5b'],[0,3100,4200,1300,'#6f9a68'],[1450,1200,1500,1500,'#86b765']];
+  for(const z of zones){ctx.fillStyle=z[4];ctx.fillRect(z[0]-cam.x,z[1]-cam.y,z[2],z[3])}
+  // lake + river
+  ellipse(3450-cam.x,850-cam.y,520,330,'#4aa3c7');ellipse(3450-cam.x,850-cam.y,455,275,'#65b9d6');
+  ctx.strokeStyle='rgba(101,185,214,.85)';ctx.lineWidth=95;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(3050-cam.x,1050-cam.y);ctx.bezierCurveTo(2750-cam.x,1600-cam.y,3250-cam.x,2250-cam.y,2920-cam.x,3300-cam.y);ctx.stroke();
+  // roads
+  ctx.strokeStyle='#c9a86f';ctx.lineWidth=92;ctx.beginPath();ctx.moveTo(2100-cam.x,4200-cam.y);ctx.lineTo(2100-cam.x,2300-cam.y);ctx.lineTo(900-cam.x,900-cam.y);ctx.moveTo(2100-cam.x,2300-cam.y);ctx.lineTo(3600-cam.x,2100-cam.y);ctx.stroke();
+  ctx.strokeStyle='rgba(255,240,190,.35)';ctx.lineWidth=5;ctx.setLineDash([28,30]);ctx.beginPath();ctx.moveTo(2100-cam.x,4200-cam.y);ctx.lineTo(2100-cam.x,2300-cam.y);ctx.stroke();ctx.setLineDash([]);
+  // grass texture dots in view
+  ctx.fillStyle='rgba(255,255,255,.10)';
+  const gx=Math.floor(cam.x/90)*90,gy=Math.floor(cam.y/90)*90;
+  for(let x=gx;x<cam.x+W+90;x+=90)for(let y=gy;y<cam.y+H+90;y+=90){const n=Math.sin(x*12.9898+y*78.233)*43758.5453;if(n-Math.floor(n)>.45)ctx.fillRect(x-cam.x+(n*37%50),y-cam.y+(n*53%50),4,10)}
+  // village plaza
+  circle(2100-cam.x,2300-cam.y,205,'#d8bd8a');circle(2100-cam.x,2300-cam.y,150,'#e5cb9c');circle(2100-cam.x,2300-cam.y,48,'#5fb6cf');circle(2100-cam.x,2300-cam.y,34,'#8ed8ea');
+}
+function drawHouse(h,cam){const x=h.x-cam.x,y=h.y-cam.y;if(x+h.w<-80||y+h.h<-100||x>W+80||y>H+80)return;
+  ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(x+12,y+18,h.w,h.h);ctx.fillStyle=h.c;ctx.fillRect(x,y+35,h.w,h.h-35);
+  ctx.fillStyle=h.roof;ctx.beginPath();ctx.moveTo(x-18,y+48);ctx.lineTo(x+h.w/2,y-42);ctx.lineTo(x+h.w+18,y+48);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#6b402b';ctx.fillRect(x+h.w/2-24,y+h.h-68,48,68);ctx.fillStyle='#ffe9a8';ctx.fillRect(x+28,y+72,38,38);ctx.fillRect(x+h.w-66,y+72,38,38);
+  ctx.strokeStyle='rgba(90,55,35,.55)';ctx.lineWidth=4;ctx.strokeRect(x+28,y+72,38,38);ctx.strokeRect(x+h.w-66,y+72,38,38);
+}
+function drawObject(o,cam){const x=o.x-cam.x,y=o.y-cam.y;if(x<-90||y<-110||x>W+90||y>H+90)return;
+  if(o.type==='tree'){ellipse(x,y+28*o.s,30*o.s,12*o.s,'rgba(0,0,0,.18)');ctx.fillStyle='#6b4429';ctx.fillRect(x-7*o.s,y,14*o.s,38*o.s);
+    circle(x,y-28*o.s,38*o.s,'#2f6b3d');circle(x-28*o.s,y-5*o.s,29*o.s,'#3b7d47');circle(x+28*o.s,y-5*o.s,29*o.s,'#357245');circle(x,y-52*o.s,27*o.s,'#478c50');
+    ctx.fillStyle='rgba(255,255,255,.13)';circle(x-13*o.s,y-48*o.s,9*o.s,'rgba(255,255,255,.18)')}
+  else if(o.type==='rock'){ellipse(x,y+16*o.s,30*o.s,11*o.s,'rgba(0,0,0,.18)');ctx.fillStyle='#8b95a1';ctx.beginPath();ctx.moveTo(x-34*o.s,y+18*o.s);ctx.lineTo(x-18*o.s,y-24*o.s);ctx.lineTo(x+16*o.s,y-34*o.s);ctx.lineTo(x+38*o.s,y+16*o.s);ctx.closePath();ctx.fill();ctx.fillStyle='#aeb8c2';ctx.beginPath();ctx.moveTo(x-18*o.s,y-24*o.s);ctx.lineTo(x+16*o.s,y-34*o.s);ctx.lineTo(x+8*o.s,y+8*o.s);ctx.lineTo(x-22*o.s,y+8*o.s);ctx.fill()}
+  else{for(let i=0;i<7;i++){const a=i*2.4+o.phase;circle(x+Math.cos(a)*18*o.s,y+Math.sin(a)*12*o.s,5*o.s,i%2?'#ffd166':'#ff8fb3')}circle(x,y,5*o.s,'#fff3b0')}
+}
+function drawCharacter(x,y,opts){const bob=Math.sin(opts.walk||0)*3;ellipse(x,y+28,25,9,'rgba(0,0,0,.22)');
+  ctx.fillStyle=opts.cloak;ctx.beginPath();ctx.moveTo(x-20,y+28);ctx.quadraticCurveTo(x-24,y-18+bob,x,y-25+bob);ctx.quadraticCurveTo(x+24,y-18+bob,x+20,y+28);ctx.closePath();ctx.fill();
+  circle(x,y-34+bob,17,opts.skin);ctx.fillStyle=opts.hair;ctx.beginPath();ctx.arc(x,y-39+bob,17,Math.PI,0);ctx.fill();ctx.fillRect(x-17,y-40+bob,34,8);
+  circle(x-6+(opts.face||1)*3,y-32+bob,2.2,'#20242b');circle(x+6+(opts.face||1)*3,y-32+bob,2.2,'#20242b');
+  ctx.strokeStyle='rgba(90,40,30,.75)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x+(opts.face||1)*2,y-25+bob,5,.15,2.8);ctx.stroke();
+  if(opts.hat){ctx.fillStyle=opts.hat;ctx.beginPath();ctx.moveTo(x-23,y-43+bob);ctx.lineTo(x,y-82+bob);ctx.lineTo(x+23,y-43+bob);ctx.closePath();ctx.fill();ellipse(x,y-42+bob,29,8,opts.hat)}
+}
+function draw(){
+  const cam={x:clamp(player.x-W/2,0,Math.max(0,WORLD.w-W)),y:clamp(player.y-H/2,0,Math.max(0,WORLD.h-H))};
+  if(WORLD.w<W)cam.x=(WORLD.w-W)/2;if(WORLD.h<H)cam.y=(WORLD.h-H)/2;
+  if(shake){cam.x+=(rnd()-.5)*shake;cam.y+=(rnd()-.5)*shake}
+  drawGround(cam);
+  const sorted=[...objects].sort((a,b)=>a.y-b.y);
+  for(const h of houses)drawHouse(h,cam);
+  for(const o of sorted)if(o.y<player.y)drawObject(o,cam);
+  for(const c of crystals){if(c.taken)continue;const x=c.x-cam.x,y=c.y-cam.y+Math.sin(time*3+c.phase)*7;if(x<-60||y<-80||x>W+60||y>H+60)continue;
+    const g=ctx.createRadialGradient(x,y,2,x,y,58);g.addColorStop(0,'rgba(140,250,255,.75)');g.addColorStop(1,'rgba(140,250,255,0)');circle(x,y,58,g);
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(time*2+c.phase)*.12);ctx.fillStyle='#67e8f9';ctx.beginPath();ctx.moveTo(0,-34);ctx.lineTo(20,0);ctx.lineTo(0,38);ctx.lineTo(-20,0);ctx.closePath();ctx.fill();ctx.fillStyle='#cffafe';ctx.beginPath();ctx.moveTo(0,-34);ctx.lineTo(20,0);ctx.lineTo(0,8);ctx.lineTo(-20,0);ctx.fill();ctx.restore()}
+  for(const n of npcs){const x=n.x-cam.x,y=n.y-cam.y;drawCharacter(x,y,{cloak:n.kind==='elder'?'#6b4c93':'#c96f2e',skin:'#f2c49b',hair:n.kind==='elder'?'#e8e8e8':'#4a2c1a',hat:n.kind==='elder'?'#4c3575':null,face:1,walk:time*2});
+    ctx.font='800 13px system-ui';ctx.textAlign='center';ctx.fillStyle='rgba(0,0,0,.45)';const tw=ctx.measureText(n.name).width+16;ctx.beginPath();ctx.roundRect(x-tw/2,y-112,tw,24,12);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(n.name,x,y-95);
+    if((n.kind==='elder'&&(quest===0||quest===3))){ctx.font='900 28px system-ui';ctx.fillStyle='#ffe28a';ctx.fillText('!',x,y-126+Math.sin(time*5)*4)}}
+  for(const e of enemies){if(!e.alive)continue;const x=e.x-cam.x,y=e.y-cam.y;if(x<-80||y<-90||x>W+80||y>H+90)continue;const sq=1+Math.sin(e.wob)*.06;
+    ellipse(x,y+e.r*.82,e.r,9,'rgba(0,0,0,.22)');ctx.save();ctx.translate(x,y);ctx.scale(sq,2-sq);circle(0,0,e.r,e.flash>0?'#ffffff':e.c);ctx.restore();
+    if(e.name==='Thorn Wolf'){ctx.fillStyle=e.flash>0?'#fff':'#596579';ctx.beginPath();ctx.moveTo(x-20,y-18);ctx.lineTo(x-10,y-42);ctx.lineTo(x-2,y-18);ctx.moveTo(x+4,y-18);ctx.lineTo(x+15,y-42);ctx.lineTo(x+23,y-16);ctx.fill()}
+    if(e.name==='Ember Imp'){ctx.fillStyle='#ffd166';ctx.beginPath();ctx.moveTo(x-16,y-18);ctx.lineTo(x-25,y-42);ctx.lineTo(x-4,y-25);ctx.moveTo(x+16,y-18);ctx.lineTo(x+25,y-42);ctx.lineTo(x+4,y-25);ctx.fill()}
+    circle(x-8,y-5,4,'#17202a');circle(x+8,y-5,4,'#17202a');ctx.strokeStyle='#17202a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y+7,8,.2,2.9);ctx.stroke();
+    ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(x-27,y-e.r-20,54,7);ctx.fillStyle='#ff5d73';ctx.fillRect(x-27,y-e.r-20,54*clamp(e.hp/e.maxHp,0,1),7)}
+  // player + sword
+  const px=player.x-cam.x,py=player.y-cam.y;
+  if(player.swing>0){ctx.save();ctx.translate(px,py-8);ctx.rotate(player.angle);ctx.fillStyle='rgba(160,240,255,.28)';ctx.beginPath();ctx.moveTo(18,0);ctx.arc(18,0,104,-.95,.95);ctx.closePath();ctx.fill();ctx.restore()}
+  drawCharacter(px,py,{cloak:'#2563eb',skin:'#f2c49b',hair:'#3b2416',face:player.face,walk:player.walk});
+  ctx.save();ctx.translate(px+Math.cos(player.angle)*25,py-8+Math.sin(player.angle)*18);ctx.rotate(player.angle+(player.swing>0?(-1.1+player.swing*7):.55));ctx.fillStyle='#dbeafe';ctx.fillRect(0,-3,48,6);ctx.fillStyle='#92400e';ctx.fillRect(-13,-4,15,8);ctx.fillStyle='#facc15';ctx.fillRect(-2,-10,5,20);ctx.restore();
+  for(const o of sorted)if(o.y>=player.y)drawObject(o,cam);
+  for(const p of particles){ctx.globalAlpha=clamp(p.life,0,1);circle(p.x-cam.x,p.y-cam.y,p.r,p.c)}ctx.globalAlpha=1;
+  ctx.font='900 17px system-ui';ctx.textAlign='center';
+  for(const f of floaters){ctx.globalAlpha=clamp(f.life,0,1);ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=4;ctx.strokeText(f.text,f.x-cam.x,f.y-cam.y);ctx.fillStyle=f.c;ctx.fillText(f.text,f.x-cam.x,f.y-cam.y)}ctx.globalAlpha=1;
+  // clouds + day tint
+  for(const c of clouds){const x=c.x-cam.x,y=c.y-cam.y;if(x<-260||y<-150||x>W+260||y>H+150)continue;ctx.fillStyle='rgba(255,255,255,.20)';ellipse(x,y,105*c.s,34*c.s,'rgba(255,255,255,.20)');ellipse(x-55*c.s,y+10*c.s,65*c.s,25*c.s,'rgba(255,255,255,.18)');ellipse(x+58*c.s,y+8*c.s,72*c.s,27*c.s,'rgba(255,255,255,.18)')}
+  const day=(Math.sin(time/75)+1)/2;ctx.fillStyle=`rgba(10,20,70,${(1-day)*.20})`;ctx.fillRect(0,0,W,H);
+  const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.78);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.28)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  if(paused){ctx.fillStyle='rgba(3,10,18,.55)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='950 44px system-ui';ctx.textAlign='center';ctx.fillText('PAUSED',W/2,H/2)}
+  drawMini();
+}
+function drawMini(){
+  const s=300/WORLD.w;mctx.clearRect(0,0,300,300);mctx.fillStyle='#5d8a55';mctx.fillRect(0,0,300,300);
+  mctx.fillStyle='#476f4d';mctx.fillRect(0,0,115,110);mctx.fillStyle='#c99a5b';mctx.fillRect(214,0,86,300);
+  mctx.fillStyle='#65b9d6';mctx.beginPath();mctx.ellipse(3450*s,850*s,38,24,0,0,6.29);mctx.fill();
+  mctx.fillStyle='#ffe28a';mctx.beginPath();mctx.arc(2100*s,2300*s,8,0,6.29);mctx.fill();
+  mctx.fillStyle='#7df9ff';for(const c of crystals)if(!c.taken){mctx.beginPath();mctx.arc(c.x*s,c.y*s,3.2,0,6.29);mctx.fill()}
+  mctx.fillStyle='#ff5d73';for(const e of enemies)if(e.alive&&dist(player,e)<650){mctx.beginPath();mctx.arc(e.x*s,e.y*s,3,0,6.29);mctx.fill()}
+  mctx.fillStyle='#fff';mctx.strokeStyle='#2563eb';mctx.lineWidth=4;mctx.beginPath();mctx.arc(player.x*s,player.y*s,6,0,6.29);mctx.fill();mctx.stroke();
+  mctx.fillStyle='rgba(255,255,255,.9)';mctx.font='900 17px system-ui';mctx.textAlign='left';mctx.fillText('N',10,22);
+}
+function loop(now){if(!running)return;const dt=Math.min(.033,(now-last)/1000||.016);last=now;if(!paused)update(dt);draw();requestAnimationFrame(loop)}
+// Screenshot scenes for the make.fun entry: ?shot=village|wilds|ember|return
+// Stages a real frame of the game's own code; normal play is unaffected.
+(function shotScene(){
+  const shot=new URLSearchParams(location.search).get('shot');
+  if(!shot)return;
+  const scenes={
+    village:{x:2100,y:2320,quest:1,crystals:2,level:2,coins:64},
+    wilds:{x:980,y:1420,quest:1,crystals:5,level:3,coins:118},
+    ember:{x:3380,y:2860,quest:2,crystals:8,level:4,coins:176},
+    return:{x:2100,y:2260,quest:3,crystals:8,level:5,coins:230}
+  };
+  const s=scenes[shot];if(!s)return;
+  window.__aetherShot=true;
+  Object.assign(player,{x:s.x,y:s.y,level:s.level,coins:s.coins,crystals:s.crystals,hp:player.maxHp,angle:-.5});
+  quest=s.quest;
+  crystals.forEach((c,i)=>{c.taken=i<s.crystals});
+  // Bring a few creatures into frame for the combat scenes.
+  if(shot==='wilds'||shot==='ember'){
+    enemies.slice(0,3).forEach((e,i)=>{e.alive=true;e.x=s.x+150+i*70;e.y=s.y-90+i*85});
+    player.swing=.16;
+  }
+  $('overlay').style.display='none';
+  $('questTitle').textContent=questData[quest].t;$('questText').textContent=questData[quest].d;updateHud();
+  running=true;last=performance.now();time=18;
+  for(let i=0;i<24;i++)update(1/60);
+  draw();
+  requestAnimationFrame(loop);
+})();
+draw();
+</script>
+</body>
+</html>
